@@ -3,6 +3,8 @@
 #
 #   ./run_sim.sh              run it (Ctrl-C to stop)
 #   PORT=8090 ./run_sim.sh    use http 8090 / websocket 8091 (if 8080 is busy)
+#   ./run_sim.sh --ros        drive it from ROS /cmd_vel instead of the keyboard
+#                             (then run ros_bridge/rumoca_ros_bridge.py)
 #   ./run_sim.sh --setup      one-time install: rumoca CLI, Node.js, viewer assets
 #
 # Why it cd's into ~/rumoca: the rumoca binary looks for the 3D viewer's web
@@ -45,6 +47,12 @@ setup() {
   echo "== setup done. Now run: $0"
 }
 
+BASE_SCENARIO="$HERE/rumoca-scenario.toml"
+if [ "${1:-}" = "--ros" ]; then
+  BASE_SCENARIO="$HERE/rumoca-scenario.ros.toml"
+  [ -f "$HERE/ros_bridge/agbot_rumoca.bfbs" ] || python3 "$HERE/ros_bridge/make_bfbs.py"
+fi
+
 if [ "${1:-}" = "--setup" ]; then
   setup
   exit 0
@@ -55,13 +63,16 @@ if ! command -v rumoca >/dev/null || [ ! -f "$RUMOCA_DIR/packages/rumoca-web/ven
   exit 1
 fi
 
-SCENARIO="$HERE/rumoca-scenario.toml"
+SCENARIO="$BASE_SCENARIO"
 PORT="${PORT:-8080}"
-if [ "$PORT" != "8080" ]; then
-  # Same directory as the original so its relative paths still resolve.
+if [ "$PORT" != "8080" ] || [ "$BASE_SCENARIO" != "$HERE/rumoca-scenario.toml" ]; then
+  # A generated copy, in the same directory so model/scene/asset paths still
+  # resolve. The [schema] bfbs path is made absolute: rumoca resolves that one
+  # from the current directory (~/rumoca), not from the scenario's.
   SCENARIO="$HERE/.rumoca-scenario.port$PORT.toml"
   sed -e "s/^port = 8080$/port = $PORT/" -e "s/^port = 8081$/port = $((PORT + 1))/" \
-    "$HERE/rumoca-scenario.toml" > "$SCENARIO"
+      -e "s#^bfbs = \[\"ros_bridge/#bfbs = [\"$HERE/ros_bridge/#" \
+    "$BASE_SCENARIO" > "$SCENARIO"
 fi
 if (exec 3<>"/dev/tcp/127.0.0.1/$PORT") 2>/dev/null; then
   echo "Port $PORT is already in use: another sim is probably still running" >&2

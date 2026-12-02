@@ -1,0 +1,184 @@
+[rumoca]
+version = "1"
+task = "simulate"
+
+# ROS mode: the same Jackal, but driven by ROS /cmd_vel through
+# ros_bridge/rumoca_ros_bridge.py instead of the keyboard.
+#   ./run_sim.sh --ros                       (this file)
+#   python3 ros_bridge/rumoca_ros_bridge.py  (in a ROS-sourced terminal)
+# UDP: the bridge sends CmdVel to :4244, rumoca sends State back to :4245.
+# Messages are FlatBuffers; the schema is ros_bridge/agbot_rumoca.bfbs,
+# written by ros_bridge/make_bfbs.py (no flatc needed).
+
+[model]
+file = "JackalSkidSteer.mo"
+name = "JackalSkidSteer"
+
+[sim]
+# 8 ms steps (125 Hz). The soil friction is stiff (v_eps in the model); a
+# scripted run gives identical results at 4, 8 and 10 ms, so 8 ms keeps a
+# margin. Every step is also streamed to the browser, so smaller = more traffic.
+dt = 0.008
+mode = "realtime"   # keep running between packets (ZOH on /cmd_vel)
+solver = "rk-like"
+
+[input]
+mode = "auto"
+
+[input.keyboard.keys.r]
+action = "signal"
+signal = "reset"
+
+[input.keyboard.keys.q]
+action = "signal"
+signal = "quit"
+
+# ROS writes these locals (see [receive.route]); they start at 0, which the
+# model needs at startup before the first UDP packet arrives.
+[locals.throttle]
+default = 0.0
+type = "float"
+
+[locals.turn]
+default = 0.0
+type = "float"
+
+[reset]
+on_signal = "reset"
+reset_session = true
+reset_locals = true
+
+# ── ROS link (UDP + FlatBuffers) ──────────────────────────────────────
+[transport.udp]
+listen = "0.0.0.0:4244"   # CmdVel from the bridge
+send = "127.0.0.1:4245"   # State to the bridge
+
+[schema]
+bfbs = ["ros_bridge/agbot_rumoca.bfbs"]
+
+# /cmd_vel is m/s and rad/s; the model inputs are sticks in [-1, 1] that the
+# model multiplies by v_max (1.0 m/s) and w_max (1.4 rad/s). Keep these
+# scales = 1/v_max and 1/w_max if you change those parameters.
+[receive]
+root_type = "agbot.rumoca.CmdVel"
+
+[receive.route]
+linear_x = { to = "local:throttle", scale = 1.0 }
+angular_z = { to = "local:turn", scale = 0.7142857142857143 }
+
+[signals.model_inputs]
+throttle = "local:throttle"
+turn = "local:turn"
+
+[send]
+root_type = "agbot.rumoca.State"
+
+[send.route]
+t = { key = "t" }
+x = { key = "x" }
+y = { key = "y" }
+psi = { key = "psi" }
+vx = { key = "vx" }
+vy = { key = "vy" }
+r = { key = "r" }
+wl = { key = "wl" }
+wr = { key = "wr" }
+
+[signals.send]
+t = "model:time"
+x = "model:x"
+y = "model:y"
+psi = "model:psi"
+vx = "model:vx"
+vy = "model:vy"
+r = "model:r"
+wl = "model:wL"
+wr = "model:wR"
+
+# Everything the 3D scene and its HUD read.
+[signals.viewer]
+t = "model:time"
+frame = "runtime:frame_num"
+input_mode = "runtime:input_mode"
+wall_ms = "runtime:wall_ms"
+throttle = "local:throttle"
+turn = "local:turn"
+x = "model:x"
+y = "model:y"
+psi = "model:psi"
+y_draw = "model:y_draw"
+psi_draw = "model:psi_draw"
+vx = "model:vx"
+vy = "model:vy"
+r = "model:r"
+thL = "model:thL"
+thR = "model:thR"
+speed = "model:speed"
+slip_pct = "model:slip_pct"
+torque_pct = "model:torque_pct"
+power_W = "model:power_W"
+tip_margin_pct = "model:tip_margin_pct"
+total_mass = "model:total_mass"
+
+[transport.http]
+asset_dir = "assets"
+port = 8080
+scene = "jackal_field_scene.js"
+
+[transport.websocket]
+port = 8081
+
+[viewer]
+show_armed = false
+status_title = "P-AgBot Jackal (ROS /cmd_vel)"
+
+# base_link pose on the ground plane. y_draw/psi_draw are -y/-psi: the viewer's
+# FLU->Three.js conversion is a mirror, and feeding it mirrored y/psi turns it
+# into a proper rotation, so A turns left and D turns right on screen (see
+# JackalSkidSteer.mo). The scene lifts the body by the wheel offset.
+[[viewer.frame]]
+name = "base"
+position = ["x", "y_draw"]
+heading = "psi_draw"
+
+# Press C to cycle: chase view -> front camera -> LiDAR-mast view.
+# Front camera = agbot_camera.urdf.xacro: mid_mount + (0.19, 0, 0.025),
+# i.e. 0.27 m above the ground, looking straight ahead like the real one.
+[[viewer.camera]]
+name = "front_camera"
+frame = "base"
+mount = [0.20, 0.0, 0.2725]
+
+[[viewer.camera]]
+name = "mast_view"
+frame = "base"
+mount = [-0.6, 0.0, 1.1]
+look = [0.85, 0.0, -0.5]
+
+[[viewer.controls.keyboard]]
+keys = "(driving)"
+action = "from ROS /cmd_vel"
+
+[[viewer.controls.keyboard]]
+keys = "C"
+action = "Camera: chase / front cam / mast"
+
+[[viewer.controls.keyboard]]
+keys = "L"
+action = "LiDAR points on/off"
+
+[[viewer.controls.keyboard]]
+keys = "P"
+action = "Sensor panel on/off"
+
+[[viewer.controls.keyboard]]
+keys = "R"
+action = "Reset"
+
+[[viewer.controls.keyboard]]
+keys = "T"
+action = "Realtime / fast"
+
+[[viewer.controls.keyboard]]
+keys = "Q"
+action = "Quit"
