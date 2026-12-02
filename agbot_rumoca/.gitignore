@@ -1,3 +1,4 @@
 .rumoca-scenario.port*.toml
 web/vendor/
 web/dist/
+fit/data/
