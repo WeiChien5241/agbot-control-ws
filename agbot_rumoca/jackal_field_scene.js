@@ -12,9 +12,11 @@
 //   - plants that bend over when the robot drives into them (VISUAL ONLY: the
 //     corn does not push back on the robot in this version).
 //
-// Coordinates: the model is ROS-style FLU (x forward, y left, z up). Three.js
-// is (x right, y up, z toward viewer); flu(x, y, z) -> (-y, z, x) is the same
-// conversion the viewer applies to [[viewer.frame]].
+// Coordinates: the model is ROS-style FLU (x forward, y left, z up). In this
+// scene FLU (x, y, z) is drawn at Three.js (y, z, x), a proper rotation, so
+// left stays left. The viewer's own conversion is (-y, z, x), a mirror; the
+// scenario feeds it y_draw = -y and psi_draw = -psi so the "base" frame it
+// builds agrees with this (see JackalSkidSteer.mo).
 
 // ---------------------------------------------------------------- field layout
 const FIELD = {
@@ -208,7 +210,7 @@ function buildCorn(THREE, scene, s) {
       col.setHSL(0.22 + g * 0.06, 0.45 + g * 0.2, 0.22 + g * 0.12 + f * 0.04);
       leaves.setColorAt(i * nLeaves + k, col);
     }
-    p.base = new THREE.Vector3(-p.y, 0, p.x);
+    p.base = new THREE.Vector3(p.y, 0, p.x);
     placePlant(THREE, p);
   });
   leaves.instanceColor.needsUpdate = true;
@@ -303,7 +305,7 @@ async function buildJackal(THREE, GLTFLoader, scene, s) {
     s.wheels = [];
     for (const [fx, fy] of [[1, 1], [1, -1], [-1, 1], [-1, -1]]) {
       const w = wheelProto.clone();
-      w.position.set(-fy * TRACK / 2, WHEEL_Z, fx * WHEELBASE / 2);
+      w.position.set(fy * TRACK / 2, WHEEL_Z, fx * WHEELBASE / 2);
       w.userData.left = fy > 0;
       lift.add(w);
       s.wheels.push(w);
@@ -441,7 +443,7 @@ function scanLidar(s, ox, oy, psi) {
       }
       if (hitT > LIDAR.maxRange) continue;
       const wx = ox + dx * hitT, wy = oy + dy * hitT, wz = Math.max(0.01, LIDAR_HEIGHT + te * hitT);
-      s.lidarPos[k * 3] = -wy; s.lidarPos[k * 3 + 1] = wz; s.lidarPos[k * 3 + 2] = wx;
+      s.lidarPos[k * 3] = wy; s.lidarPos[k * 3 + 1] = wz; s.lidarPos[k * 3 + 2] = wx;
       heightColor(wz, s.lidarCol, k * 3);
       const rx = wx - ox, ry = wy - oy;
       s.lidarLocal[k * 2] = cp * rx + sp * ry;
@@ -647,16 +649,16 @@ ctx.onFrame = function (api) {
   const num = (k) => Number(get(k) ?? 0);
   const X = num("x"), Y = num("y"), psi = num("psi");
 
-  // Wheels: spin about the axle (Three local x = -FLU y).
+  // Wheels: spin about the axle (Three local x = FLU y).
   const thL = num("thL"), thR = num("thR");
-  for (const w of s.wheels || []) w.rotation.x = -(w.userData.left ? thL : thR);
+  for (const w of s.wheels || []) w.rotation.x = w.userData.left ? thL : thR;
 
   // Trail (every ~3 cm).
   const last = s.trailCount > 0 ? (s.trailCount - 1) % s.maxTrail : -1;
-  const lx = last >= 0 ? s.trailPos[last * 3 + 2] : 1e9, ly = last >= 0 ? -s.trailPos[last * 3] : 1e9;
+  const lx = last >= 0 ? s.trailPos[last * 3 + 2] : 1e9, ly = last >= 0 ? s.trailPos[last * 3] : 1e9;
   if ((X - lx) ** 2 + (Y - ly) ** 2 > 0.0009) {
     const i = s.trailCount % s.maxTrail;
-    s.trailPos[i * 3] = -Y; s.trailPos[i * 3 + 1] = 0.012; s.trailPos[i * 3 + 2] = X;
+    s.trailPos[i * 3] = Y; s.trailPos[i * 3 + 1] = 0.012; s.trailPos[i * 3 + 2] = X;
     s.trailCount++;
     s.trailGeo.attributes.position.needsUpdate = true;
     s.trailGeo.setDrawRange(0, Math.min(s.trailCount, s.maxTrail));
@@ -675,7 +677,7 @@ ctx.onFrame = function (api) {
       p.tiltTarget = 1.15 + rand(p.seed) * 0.3;
       // fall in the robot's direction of travel (FLU push dir -> Three axis)
       const sgn = num("vx") >= 0 ? 1 : -1;
-      const push = new THREE.Vector3(-sn * sgn, 0, c * sgn);
+      const push = new THREE.Vector3(sn * sgn, 0, c * sgn);
       p.tiltAxis.crossVectors(new THREE.Vector3(0, 1, 0), push).normalize();
       s.plantsHit++;
     }
@@ -684,6 +686,8 @@ ctx.onFrame = function (api) {
 
   // Shadow box follows the robot.
   const pos = new THREE.Vector3().setFromMatrixPosition(base);
+  // Exposed for automated browser checks (e.g. "does D turn right on screen?").
+  window.__agbotDebug = { pos, camera: api.camera, psi };
   s.sun.target.position.copy(pos);
   s.sun.position.copy(pos).add(s.sunOffset);
 
@@ -727,7 +731,7 @@ ctx.onFrame = function (api) {
   if (api.cameraMode === "scene" && api.cam && api.camera) {
     const cam = api.cam;
     s.camPsi = s.camPsi === undefined ? psi : s.camPsi + Math.atan2(Math.sin(psi - s.camPsi), Math.cos(psi - s.camPsi)) * 0.06;
-    const ang = cam.angle - s.camPsi;
+    const ang = cam.angle + s.camPsi;
     cam.target.lerp(new THREE.Vector3(pos.x, 0.35, pos.z), 0.12);
     api.camera.position.set(
       cam.target.x + cam.dist * Math.sin(ang) * Math.cos(cam.elev),

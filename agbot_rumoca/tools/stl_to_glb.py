@@ -4,9 +4,10 @@
 The browser viewer (Three.js) loads glTF/GLB, not STL, so this script:
   1. reads the binary STLs from jackal_description/meshes,
   2. applies the SAME visual origins the URDF uses (jackal.urdf.xacro),
-  3. converts ROS axes (x fwd, y left, z up = "FLU") to Three.js axes
-     (x right, y up, z toward the viewer) with three = (-y, z, x), which is
-     exactly the conversion the Rumoca viewer applies to [[viewer.frame]] poses,
+  3. converts ROS axes (x fwd, y left, z up = "FLU") to Three.js axes with
+     three = (y, z, x), a proper rotation. (The Rumoca viewer itself uses
+     (-y, z, x), a mirror; the scenario feeds it -y/-psi to undo that, see
+     JackalSkidSteer.mo.) Robot left is Three +x.
   4. writes jackal_body.glb (chassis + both fenders, origin = base_link) and
      jackal_wheel.glb (one wheel, origin = wheel centre, axle along Three x).
 
@@ -54,7 +55,7 @@ def place(verts, xyz=(0, 0, 0), rpy=(0, 0, 0)):
 
 
 def flu_to_three(verts):
-    return np.stack([-verts[:, 1], verts[:, 2], verts[:, 0]], axis=1)
+    return np.stack([verts[:, 1], verts[:, 2], verts[:, 0]], axis=1)
 
 
 def face_normals(tri_verts):
@@ -114,7 +115,7 @@ def main():
     wheel = place(m("jackal-wheel.stl"), rpy=(np.pi / 2, 0, 0))
     write_glb(os.path.join(OUT, "jackal_wheel.glb"), [("wheel", flu_to_three(wheel), BLACK)])
     allb = np.concatenate([p[1] for p in body])
-    print("body bounds (three x=right, y=up, z=fwd):", allb.min(0).round(3), allb.max(0).round(3))
+    print("body bounds (three x=left, y=up, z=fwd):", allb.min(0).round(3), allb.max(0).round(3))
     print("wrote", os.path.abspath(OUT))
 
 

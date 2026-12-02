@@ -96,6 +96,15 @@ model JackalSkidSteer
   output Real tip_margin_pct "Static CoG margin to the nearest axle, % of half-wheelbase (0 = tips)";
   output Real total_mass "Total mass [kg]";
 
+  // Rumoca's viewer maps FLU to Three.js with (-y, z, x), which is a MIRROR
+  // (determinant -1): fed y and psi directly, every left turn is drawn as a
+  // right turn. (Their rover example hides this by binding the Left key to
+  // steering = -1.) The physics above stays REP-103 so it can be compared with
+  // real ROS bags; only the viewer gets these mirrored copies, which makes its
+  // mapping (y, z, x) -- a proper rotation.
+  output Real y_draw "= -y, for the viewer frame only";
+  output Real psi_draw "= -psi, for the viewer frame only";
+
 protected
   // Contact points relative to the CoG.
   parameter Real xf = L/2 - x_cg;
@@ -159,5 +168,7 @@ equation
   power_W = 2*(tauL*wL + tauR*wR);
   tip_margin_pct = 100*(L/2 - abs(x_cg))/(L/2);
   total_mass = m;
+  y_draw = -y;
+  psi_draw = -psi;
 
 end JackalSkidSteer;

@@ -113,6 +113,8 @@ turn = "local:turn"
 x = "model:x"
 y = "model:y"
 psi = "model:psi"
+y_draw = "model:y_draw"
+psi_draw = "model:psi_draw"
 vx = "model:vx"
 vy = "model:vy"
 r = "model:r"
@@ -137,12 +139,14 @@ port = 8081
 show_armed = false
 status_title = "P-AgBot Jackal"
 
-# base_link pose on the ground plane (FLU). The scene lifts the body by the
-# wheel radius offset, so this frame sits on the soil.
+# base_link pose on the ground plane. y_draw/psi_draw are -y/-psi: the viewer's
+# FLU->Three.js conversion is a mirror, and feeding it mirrored y/psi turns it
+# into a proper rotation, so A turns left and D turns right on screen (see
+# JackalSkidSteer.mo). The scene lifts the body by the wheel offset.
 [[viewer.frame]]
 name = "base"
-position = ["x", "y"]
-heading = "psi"
+position = ["x", "y_draw"]
+heading = "psi_draw"
 
 # Press C to cycle: chase view -> front camera -> LiDAR-mast view.
 # Front camera = agbot_camera.urdf.xacro: mid_mount + (0.19, 0, 0.025),

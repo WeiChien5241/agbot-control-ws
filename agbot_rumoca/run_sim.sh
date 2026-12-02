@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # Start the keyboard-driven Jackal corn-field sim, then open http://localhost:8080
 #
-#   ./run_sim.sh            run it (Ctrl-C to stop)
-#   ./run_sim.sh --setup    one-time install: rumoca CLI, Node.js, viewer assets
+#   ./run_sim.sh              run it (Ctrl-C to stop)
+#   PORT=8090 ./run_sim.sh    use http 8090 / websocket 8091 (if 8080 is busy)
+#   ./run_sim.sh --setup      one-time install: rumoca CLI, Node.js, viewer assets
 #
 # Why it cd's into ~/rumoca: the rumoca binary looks for the 3D viewer's web
 # files in ./packages/rumoca-web/vendor relative to the CURRENT directory, so
@@ -54,6 +55,20 @@ if ! command -v rumoca >/dev/null || [ ! -f "$RUMOCA_DIR/packages/rumoca-web/ven
   exit 1
 fi
 
+SCENARIO="$HERE/rumoca-scenario.toml"
+PORT="${PORT:-8080}"
+if [ "$PORT" != "8080" ]; then
+  # Same directory as the original so its relative paths still resolve.
+  SCENARIO="$HERE/.rumoca-scenario.port$PORT.toml"
+  sed -e "s/^port = 8080$/port = $PORT/" -e "s/^port = 8081$/port = $((PORT + 1))/" \
+    "$HERE/rumoca-scenario.toml" > "$SCENARIO"
+fi
+if (exec 3<>"/dev/tcp/127.0.0.1/$PORT") 2>/dev/null; then
+  echo "Port $PORT is already in use: another sim is probably still running" >&2
+  echo "(it would keep serving the OLD files). Stop it, or use PORT=8090 $0" >&2
+  exit 1
+fi
+
 cd "$RUMOCA_DIR"
-echo "Open http://localhost:8080 in your browser (Chrome/Edge on Windows works with WSL)."
-exec rumoca sim -c "$HERE/rumoca-scenario.toml"
+echo "Open http://localhost:$PORT in your browser (Chrome/Edge on Windows works with WSL)."
+exec rumoca sim -c "$SCENARIO"
