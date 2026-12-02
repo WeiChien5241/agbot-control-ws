@@ -1,0 +1,46 @@
+# Publishes the browser Jackal sim (agbot_rumoca/web) to GitHub Pages.
+#
+# One-time setup in the GitHub web UI: Settings -> Pages -> Source: "GitHub
+# Actions". After that, every push that touches agbot_rumoca/ redeploys, or run
+# it by hand from the Actions tab ("Run workflow"). The site appears at
+#   https://<owner>.github.io/<repo>/
+# Until Pages is enabled, the deploy job fails; that is harmless.
+name: agbot_rumoca web sim
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - "agbot_rumoca/**"
+      - ".github/workflows/agbot-rumoca-pages.yml"
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Assemble static site (downloads @cognipilot/rumoca from npm)
+        run: bash agbot_rumoca/web/build_web.sh
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: agbot_rumoca/web/dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>P-AgBot Jackal in corn · Modelica physics in your browser</title>
+<meta name="description" content="Drive a Clearpath Jackal between corn rows. Skid-steer physics written in Modelica, compiled and run in the browser by Rumoca.">
+<!-- Three.js from a CDN (small files); the Rumoca compiler is self-hosted in ./vendor/rumoca -->
+<script type="importmap">
+{ "imports": {
+  "three": "https://cdn.jsdelivr.net/npm/three@0.164.1/build/three.module.js",
+  "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.164.1/examples/jsm/"
+} }
+</script>
+<style>
+  html, body { margin: 0; height: 100%; background: #0d1410; color: #e6eadf; font-family: ui-monospace, monospace; overflow: hidden; }
+  #sim { position: fixed; inset: 0; }
+  #sim canvas { display: block; width: 100% !important; height: 100% !important; }
+  #loader { position: fixed; inset: 0; z-index: 50; display: grid; place-items: center;
+    background: radial-gradient(ellipse at 50% 40%, #1e2f22 0%, #0d1410 70%); }
+  #loader .card { width: min(460px, 86vw); }
+  #loader .kicker { color: #9cc27a; letter-spacing: .14em; font-size: 11px; }
+  #loader h1 { font: 600 30px/1.15 Georgia, serif; margin: 8px 0 14px; color: #fff; }
+  #loader p { color: #a9b6a0; font-size: 13px; line-height: 1.55; margin: 0 0 18px; }
+  #loader .bar { height: 6px; background: rgba(255,255,255,.1); border-radius: 3px; overflow: hidden; }
+  #loader .bar i { display: block; height: 100%; width: 0; background: #7cc060; transition: width .2s; }
+  #loader #stage { margin-top: 10px; font-size: 12px; color: #ffd76a; min-height: 1.4em; }
+  #loader .err { color: #ff8a73; white-space: pre-wrap; }
+  #about { position: fixed; right: 12px; bottom: 12px; z-index: 12; font-size: 11px; color: #a9b6a0; text-align: right;
+    background: rgba(14,22,18,.72); padding: 6px 10px; border-radius: 6px; max-width: 60vw; }
+  #about a { color: #9cc27a; }
+</style>
+</head>
+<body>
+<div id="sim"></div>
+<div id="loader"><div class="card">
+  <div class="kicker">P-AGBOT · PURDUE · RUMOCA</div>
+  <h1>Jackal in corn rows</h1>
+  <p>A Clearpath Jackal on dirt between corn rows. The skid-steer physics is a
+     Modelica model that your browser compiles and runs itself: no server, no
+     ROS, no install. First visit downloads the compiler (about 52&nbsp;MB).</p>
+  <div class="bar"><i id="bar"></i></div>
+  <div id="stage">starting…</div>
+</div></div>
+<div id="about">W/S drive · A/D turn · C camera · L lidar · P sensors · R reset ·
+  <a href="./JackalSkidSteer.mo" target="_blank">physics model (.mo)</a> ·
+  physics by <a href="https://github.com/CogniPilot/rumoca" target="_blank">Rumoca</a></div>
+<script type="module" src="./main.js"></script>
+</body>
+</html>
