@@ -1,0 +1,199 @@
+[rumoca]
+version = "1"
+task = "simulate"
+
+# Keyboard-driven Jackal in a corn field. Run it with ./run_sim.sh and open
+# http://localhost:8080. Modelled on examples/interactive/rover in the Rumoca
+# repo (standalone mode: no UDP, no external process).
+
+[model]
+file = "JackalSkidSteer.mo"
+name = "JackalSkidSteer"
+
+[sim]
+# 8 ms steps (125 Hz). The soil friction is stiff (v_eps in the model); a
+# scripted run gives identical results at 4, 8 and 10 ms, so 8 ms keeps a
+# margin. Every step is also streamed to the browser, so smaller = more traffic.
+dt = 0.008
+mode = "realtime"
+solver = "rk-like"
+
+[input]
+mode = "auto"
+
+# Gamepad (if your build has gamepad support): left stick drives, right stick turns.
+[input.gamepad.axes.throttle]
+source = "LeftStickY"
+write = "throttle"
+
+[input.gamepad.axes.turn]
+source = "RightStickX"
+write = "turn"
+scale = -1.0   # stick right = turn right = negative yaw rate (REP-103)
+
+# Keyboard: hold a key and the stick goes to full; release and it decays to 0.
+[input.keyboard.decay]
+factor = 0.85
+ref_dt = 0.016
+targets = ["throttle", "turn"]
+
+[input.keyboard.keys.ArrowUp]
+action = "set"
+target = "throttle"
+value = 1.0
+
+[input.keyboard.keys.ArrowDown]
+action = "set"
+target = "throttle"
+value = -1.0
+
+[input.keyboard.keys.ArrowLeft]
+action = "set"
+target = "turn"
+value = 1.0
+
+[input.keyboard.keys.ArrowRight]
+action = "set"
+target = "turn"
+value = -1.0
+
+[input.keyboard.keys.w]
+action = "set"
+target = "throttle"
+value = 1.0
+
+[input.keyboard.keys.s]
+action = "set"
+target = "throttle"
+value = -1.0
+
+[input.keyboard.keys.a]
+action = "set"
+target = "turn"
+value = 1.0
+
+[input.keyboard.keys.d]
+action = "set"
+target = "turn"
+value = -1.0
+
+[input.keyboard.keys.r]
+action = "signal"
+signal = "reset"
+
+[input.keyboard.keys.q]
+action = "signal"
+signal = "quit"
+
+[locals.throttle]
+default = 0.0
+type = "float"
+
+[locals.turn]
+default = 0.0
+type = "float"
+
+[reset]
+on_signal = "reset"
+reset_session = true
+reset_locals = true
+
+[signals.model_inputs]
+throttle = "local:throttle"
+turn = "local:turn"
+
+# Everything the 3D scene and its HUD read.
+[signals.viewer]
+t = "model:time"
+frame = "runtime:frame_num"
+input_mode = "runtime:input_mode"
+wall_ms = "runtime:wall_ms"
+throttle = "local:throttle"
+turn = "local:turn"
+x = "model:x"
+y = "model:y"
+psi = "model:psi"
+vx = "model:vx"
+vy = "model:vy"
+r = "model:r"
+thL = "model:thL"
+thR = "model:thR"
+speed = "model:speed"
+slip_pct = "model:slip_pct"
+torque_pct = "model:torque_pct"
+power_W = "model:power_W"
+tip_margin_pct = "model:tip_margin_pct"
+total_mass = "model:total_mass"
+
+[transport.http]
+asset_dir = "assets"
+port = 8080
+scene = "jackal_field_scene.js"
+
+[transport.websocket]
+port = 8081
+
+[viewer]
+show_armed = false
+status_title = "P-AgBot Jackal"
+
+# base_link pose on the ground plane (FLU). The scene lifts the body by the
+# wheel radius offset, so this frame sits on the soil.
+[[viewer.frame]]
+name = "base"
+position = ["x", "y"]
+heading = "psi"
+
+# Press C to cycle: chase view -> front camera -> LiDAR-mast view.
+# Front camera = agbot_camera.urdf.xacro: mid_mount + (0.19, 0, 0.025),
+# i.e. 0.27 m above the ground, looking straight ahead like the real one.
+[[viewer.camera]]
+name = "front_camera"
+frame = "base"
+mount = [0.20, 0.0, 0.2725]
+
+[[viewer.camera]]
+name = "mast_view"
+frame = "base"
+mount = [-0.6, 0.0, 1.1]
+look = [0.85, 0.0, -0.5]
+
+[[viewer.controls.keyboard]]
+keys = "W/S or Up/Down"
+action = "Drive forward / back"
+
+[[viewer.controls.keyboard]]
+keys = "A/D or Left/Right"
+action = "Turn (skid-steer)"
+
+[[viewer.controls.keyboard]]
+keys = "C"
+action = "Camera: chase / front cam / mast"
+
+[[viewer.controls.keyboard]]
+keys = "L"
+action = "LiDAR points on/off"
+
+[[viewer.controls.keyboard]]
+keys = "P"
+action = "Sensor panel on/off"
+
+[[viewer.controls.keyboard]]
+keys = "R"
+action = "Reset"
+
+[[viewer.controls.keyboard]]
+keys = "T"
+action = "Realtime / fast"
+
+[[viewer.controls.keyboard]]
+keys = "Q"
+action = "Quit"
+
+[[viewer.controls.gamepad]]
+keys = "Left stick Y"
+action = "Drive"
+
+[[viewer.controls.gamepad]]
+keys = "Right stick X"
+action = "Turn"
