@@ -11,7 +11,10 @@ with nothing extra installed.
 
 Run (ROS sourced, roscore up, sim started with ./run_sim.sh --ros):
     python3 ros_bridge/rumoca_ros_bridge.py
-    rosrun teleop_twist_keyboard teleop_twist_keyboard.py   # or any /cmd_vel source
+    rosrun teleop_twist_keyboard teleop_twist_keyboard.py _repeat_rate:=10
+        # keys i = forward, , = back, j/l = turn, k = stop. _repeat_rate keeps
+        # re-sending the last command; without it teleop only publishes on a
+        # key press and this bridge's 0.5 s cmd_timeout stops the robot.
     rostopic echo /rumoca/odom
 
 Params (all private, ~name): sim_host (127.0.0.1), cmd_port (4244, where
@@ -102,6 +105,13 @@ class Bridge:
         with self.lock:
             self.cmd = (msg.linear.x, msg.angular.z)
             self.cmd_stamp = rospy.Time.now()
+        # Say what arrives: teleop_twist_keyboard's w/x/q/z keys change its
+        # speed SETTING and publish an all-zero Twist, which looks like "the
+        # bridge is broken" when it is working.
+        rospy.loginfo_throttle(1.0, "rumoca bridge: /cmd_vel v=%.2f m/s w=%.2f rad/s%s" % (
+            msg.linear.x, msg.angular.z,
+            "  (zero: in teleop_twist_keyboard drive with i/j/l/,/k, not w/a/s/d)"
+            if msg.linear.x == 0.0 and msg.angular.z == 0.0 else ""))
 
     def send_cmd(self, _event):
         with self.lock:

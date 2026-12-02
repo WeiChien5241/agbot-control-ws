@@ -49,9 +49,15 @@ Rumoca has no ROS support, but it can exchange FlatBuffer messages over UDP.
 ./run_sim.sh --ros                          # terminal 1: sim, driven by UDP
 roscore                                     # terminal 2
 python3 ros_bridge/rumoca_ros_bridge.py     # terminal 3 (ROS sourced)
-rosrun teleop_twist_keyboard teleop_twist_keyboard.py   # or any /cmd_vel source
+rosrun teleop_twist_keyboard teleop_twist_keyboard.py _repeat_rate:=10
 rostopic echo /rumoca/odom
 ```
+
+In teleop_twist_keyboard: **i** forward, **,** back, **j / l** turn, **k** stop.
+**w/x/q/z are NOT drive keys**: they change its speed setting and send zero.
+`_repeat_rate:=10` makes it keep sending the last command; without it, it only
+publishes while a key is pressed, and the bridge stops the robot after 0.5 s of
+silence (a safety stop like the real Jackal's).
 
 Tested 2026-12-02: 4 s of `/cmd_vel` v=0.5 m/s, w=0.5 rad/s moved it to
 (1.43, 1.15) m at 78° heading, and it stopped when the commands stopped.
