@@ -2,3 +2,5 @@
 web/vendor/
 web/dist/
 fit/data/
+fit/build/
+fit/__pycache__/

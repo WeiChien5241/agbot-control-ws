@@ -106,20 +106,19 @@ Open `/tmp/run.html` for interactive plots. To try a heavier payload or mud,
 add modifiers inside `JackalScriptedRun.mo`, e.g.
 `JackalSkidSteer jackal(m_payload = 15, mu_long = 0.35, mu_lat = 0.3, c_rr = 0.12, throttle = ..., turn = ...)`.
 
-Measured with the default (assumed) drivetrain numbers, 0.5 m/s cruise then a
-spin in place:
+With the drivetrain FITTED to the Nov 17 field data (fit/README.md), 0.5 m/s
+cruise then a spin in place (mud = mu 0.35/0.3, c_rr 0.12):
 
 | case | mass | cruise torque | cruise power | spin peak torque |
 |---|---|---|---|---|
-| dry soil | 20.4 kg | 7 % | 5.8 W | 56 % |
-| +15 kg payload | 33.4 kg | 12 % | 9.4 W | 70 % |
-| mud | 20.4 kg | 15 % | 11.3 W | 49 % |
-| +15 kg in mud | 33.4 kg | 24 % | 17.8 W | 65 % |
+| dry soil | 20.4 kg | 3 % | 2.4 W | 97 % |
+| +15 kg payload | 33.4 kg | 4 % | 3.9 W | 97 % |
+| mud | 20.4 kg | 13 % | 11.4 W | 95 % |
+| +15 kg in mud | 33.4 kg | 21 % | 18.1 W | 94 % |
 
-⚠ `tau_max`, `J_wheel` and `K_speed` are **assumed**: Clearpath doesn't
-publish them. The percentages are only as good as those three numbers until they
-are fitted to field data (the plan's step 2: `/cmd_vel` vs `/odometry/filtered`
-from the Nov 17 corn bags).
+Spinning in place runs the motors at their limit in every case, which matches
+the field: the real robot only reaches 64 % of a commanded spin rate.
+Soil friction was NOT identifiable from the field data and is still assumed.
 
 ## What is real and what is not
 

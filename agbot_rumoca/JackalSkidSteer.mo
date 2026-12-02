@@ -12,9 +12,13 @@
 //    separate longitudinal / lateral coefficients and a rolling-resistance
 //    torque. Skid-steer turning therefore comes out of the model: to turn,
 //    the wheels MUST scrub sideways, and that costs motor torque.
-//  * Motor torque limit, wheel+gearbox inertia and the speed-loop gain are
-//    NOT published by Clearpath. They are marked "assumed" below and are
-//    exactly what step 2 (fitting to the Nov 17 field bags) should identify.
+//  * Motor torque limit, speed-loop gain, wheel inertia and rolling
+//    resistance are NOT published by Clearpath. They were FITTED on
+//    2026-12-02 to the Nov 17 corn-field bags (fit/fit_model.py: /cmd_vel
+//    replayed through this model vs /odometry/filtered). On bags the fit never
+//    saw, speed error fell 0.032 -> 0.012 m/s and yaw-rate error 0.061 -> 0.041
+//    rad/s. Soil friction (mu_long, mu_lat) could NOT be identified from that
+//    slow driving and stays at dry-loam values.
 //
 // Frames: x forward, y left, z up (ROS REP-103). psi = yaw, CCW positive.
 // Inputs: throttle, turn in [-1, 1] (keyboard / gamepad), turn +1 = left.
@@ -44,13 +48,14 @@ model JackalSkidSteer
   // ---------- Soil (dry loam defaults; mud ~0.35/0.3, pavement ~0.8/0.7) ----------
   parameter Real mu_long = 0.6 "Longitudinal soil friction coefficient [-]";
   parameter Real mu_lat = 0.5 "Lateral (side-scrub) soil friction coefficient [-]";
-  parameter Real c_rr = 0.06 "Rolling resistance coefficient on soft soil [-]";
+  parameter Real c_rr = 0.024 "Rolling resistance coefficient [-] (fitted; guess 0.06 assumed softer soil)";
   parameter Real v_eps = 0.05 "Friction regularization speed [m/s]";
 
-  // ---------- Drivetrain (assumed: fit these to field data) ----------
-  parameter Real tau_max = 4.0 "Assumed peak torque at ONE wheel [N m]";
-  parameter Real J_wheel = 0.03 "Assumed wheel + reflected motor/gearbox inertia [kg m2]";
-  parameter Real K_speed = 2.0 "Assumed wheel speed-loop gain [N m/(rad/s)]";
+  // ---------- Drivetrain (fitted to Nov 17 field data, fit/README.md) ----------
+  parameter Real tau_max = 4.7 "Peak torque at ONE wheel [N m] (fitted; guess was 4.0)";
+  parameter Real J_wheel = 0.37
+    "EFFECTIVE wheel inertia [kg m2] (fitted; also absorbs the robot's ~0.1 s response lag, so not the physical inertia)";
+  parameter Real K_speed = 2.36 "Wheel speed-loop gain [N m/(rad/s)] (fitted; guess was 2.0)";
   parameter Real sep_mult = 1.5 "control.yaml wheel_separation_multiplier";
 
   // ---------- Command mapping ----------

@@ -25,7 +25,11 @@ fi
 rm -rf "$DIST"
 mkdir -p "$DIST/vendor/rumoca"
 cp "$HERE/index.html" "$HERE/main.js" "$DIST/"
-cp "$PKG/JackalSkidSteer.mo" "$PKG/rumoca-scenario.toml" "$PKG/jackal_field_scene.js" "$DIST/"
+# The model is served as .mo.txt: a second JackalSkidSteer.mo under agbot_rumoca/
+# makes `rumoca ... --source-root agbot_rumoca` stop on a duplicate class, and
+# browsers display .txt instead of downloading it.
+cp "$PKG/JackalSkidSteer.mo" "$DIST/JackalSkidSteer.mo.txt"
+cp "$PKG/rumoca-scenario.toml" "$PKG/jackal_field_scene.js" "$DIST/"
 cp -r "$PKG/assets" "$DIST/assets"
 for f in rumoca_bind_wasm.js rumoca_bind_wasm_bg.wasm rumoca_interactive.js rumoca_runtime.js \
          rumoca_touch_controls.js rumoca_diffsol.js rumoca_galec.js LICENSE; do

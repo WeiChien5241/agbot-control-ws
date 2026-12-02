@@ -51,7 +51,7 @@ async function main() {
   say("loading the Jackal model and corn field", 0.86);
   const text = (p) => fetch(p).then((r) => { if (!r.ok) throw new Error(`${p}: HTTP ${r.status}`); return r.text(); });
   const [source, scenarioToml, scriptText] = await Promise.all([
-    text("./JackalSkidSteer.mo"), text("./rumoca-scenario.toml"), text("./jackal_field_scene.js"),
+    text("./JackalSkidSteer.mo.txt"), text("./rumoca-scenario.toml"), text("./jackal_field_scene.js"),
   ]);
   // Rumoca's own TOML reader turns the scenario into the config tree the runtime wants.
   const parsed = JSON.parse(wasm.scenario_get_scenario_config_full(
