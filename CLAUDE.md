@@ -102,7 +102,15 @@ This is Purdue's P-AgBot project: an agricultural robot (built on a Clearpath Ja
    `ramp_traction:=true` AND the 1 ms step the builder writes, or the Jackal
    slides/yaws on the ramp (HANDOFF_LIDAR.md).
 5. **`DINOv3-Segmentation-Training/`** *(if present)* — model training pipeline (trains on annotated rosbag footage, produces `exported_best.pt`).
-6. **`Papers/`** — lab papers (P-AgBot, P-AgSLAM, P-AgNav) and related external papers (Agronav, ROW-SLAM, CropFollow). Read before designing navigation/control logic.
+6. **`agbot_rumoca/`** — browser Jackal sim on Rumoca (Modelica physics,
+   drivetrain FITTED to Nov 17 field bags; see its README). Not a catkin
+   package, except `ros_bridge/` = `agbot_rumoca_bridge`:
+   `roslaunch agbot_rumoca_bridge rumoca_jackal.launch` publishes GPS/IMU/wheel
+   odometry with field-measured noise (`sensor_models.py`) + the stock Jackal
+   EKF, so `agbot_gps_nav` runs on it unchanged (2026-12-03). Camera and LiDAR
+   are browser-only, not on ROS yet; its camera is cartoon corn, so it does NOT
+   test segmentation.
+7. **`Papers/`** — lab papers (P-AgBot, P-AgSLAM, P-AgNav) and related external papers (Agronav, ROW-SLAM, CropFollow). Read before designing navigation/control logic.
 
 **Third-party packages in this workspace** (not tracked in this repo):
 - `jackal/` — Clearpath Jackal ROS1 driver (noetic-devel branch)
@@ -132,6 +140,12 @@ This is Purdue's P-AgBot project: an agricultural robot (built on a Clearpath Ja
   test/` → 316 passed. ⚠ Still NO model weights on this laptop (not on the
   connected Google Drive either): copy `exported_best.pt` into
   `agbot_vision_nav/config/`.
+- ⚠ **This WSL laptop steps its wall clock BACK ~2.5 s every ~30 s**
+  (measured 2026-12-03, `systemd-timesyncd` active). Any ROS run on WALL time
+  gets "Detected jump back in time ... Clearing TF buffer" from every node at
+  that cadence. Gazebo runs are safe (`use_sim_time`); the Rumoca bridge
+  publishes `/clock` for the same reason. Suspect it first for a TF glitch in
+  a wall-clock run (bag replay without `--clock`, bench tests).
 - The segmentation model (`lightly_train` + `torch`) has so far only been trained/run on **Google Colab** — never on the ROS1 Noetic box. ROS1 Noetic on Ubuntu 20.04 ships system Python 3.8; whether `lightly_train`'s dependencies even install there is unconfirmed.
 
 ## agbot_bringup — simulation launch package
