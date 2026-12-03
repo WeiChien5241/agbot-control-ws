@@ -1,0 +1,19 @@
+<?xml version="1.0"?>
+<package format="2">
+  <name>agbot_rumoca_bridge</name>
+  <version>0.1.0</version>
+  <description>ROS1 bridge for the Rumoca Jackal sim: /cmd_vel in; true pose plus
+    simulated GPS, IMU and wheel odometry (field-measured noise) out.
+    Only this folder is a catkin package; the rest of agbot_rumoca/ is not.</description>
+  <maintainer email="weichien241@gmail.com">weichien241</maintainer>
+  <license>MIT</license>
+  <buildtool_depend>catkin</buildtool_depend>
+  <exec_depend>rospy</exec_depend>
+  <exec_depend>tf2_ros</exec_depend>
+  <exec_depend>geometry_msgs</exec_depend>
+  <exec_depend>nav_msgs</exec_depend>
+  <exec_depend>sensor_msgs</exec_depend>
+  <exec_depend>robot_localization</exec_depend>
+  <exec_depend>jackal_control</exec_depend>
+  <exec_depend>agbot_gps_nav</exec_depend>
+</package>

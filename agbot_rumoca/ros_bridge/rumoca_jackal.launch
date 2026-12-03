@@ -1,0 +1,71 @@
+<?xml version="1.0"?>
+<launch>
+  <!-- The Rumoca Jackal, seen from ROS like the real robot: the bridge
+       publishes the drivers' topics (/gps/fix, /imu/data,
+       /jackal_velocity_controller/odom) and the Jackal's own stock EKF runs on
+       them, producing /odometry/filtered and odom -> base_link exactly as on
+       the robot. agbot_gps_nav then runs on top UNCHANGED:
+
+         ./run_sim.sh (ROS flag, see below)                     # terminal 1
+         roslaunch agbot_rumoca_bridge rumoca_jackal.launch     # terminal 2
+         roslaunch agbot_gps_nav gps_nav.launch                 # terminal 3 (sim:=false: real /gps/fix)
+
+       Terminal 1 is run_sim.sh with its ROS flag (two dashes then "ros",
+       not writable here: a double dash is illegal inside an XML comment).
+       Only agbot_rumoca/ros_bridge/ is a catkin package (agbot_rumoca_bridge);
+       the rest of agbot_rumoca/ is not.
+
+       ⚠ Do NOT run this alongside Gazebo: both would publish the same driver
+       topics. And the bridge's true-pose TF is OFF here (publish_tf false),
+       because the EKF owns odom -> base_link. -->
+
+  <!-- fixed | float | single | field | flaky; see ros_bridge/sensor_models.py.
+       "field" = what the Reach did on 2026-11 stage5: float on every start. -->
+  <arg name="gps_mode" default="fixed"/>
+  <!-- Where the sim origin sits in the world (ENU, metres/rad about the
+       datum). spawn_yaw != 0 reproduces the real robot booting facing some
+       direction other than east, which the GPS stack must recover from. -->
+  <arg name="spawn_east"  default="0.0"/>
+  <arg name="spawn_north" default="0.0"/>
+  <arg name="spawn_yaw"   default="0.0"/>
+  <!-- Measured on the real robot: +0.0017 rad/s = 6 deg/min. Gazebo uses 0.005. -->
+  <arg name="gyro_bias"   default="0.0017"/>
+  <!-- -1 = random noise each run; a number = the same noise every run. -->
+  <arg name="seed"        default="-1"/>
+  <arg name="datum_file"  default="$(find agbot_gps_nav)/config/gps_datum.yaml"/>
+
+  <!-- Simulated time, published by the bridge from the sim's own clock, as
+       Gazebo does. ROS on this WSL laptop must NOT run on wall time: its clock
+       is stepped back ~2.5 s every ~30 s, and each step clears every node's
+       TF buffer. This is a global param, so anything launched later on the
+       same roscore (gps_nav.launch) uses sim time too. -->
+  <param name="/use_sim_time" value="true"/>
+
+  <!-- Node name "rumoca": the true pose is /rumoca/ground_truth. -->
+  <node name="rumoca" pkg="agbot_rumoca_bridge" type="rumoca_ros_bridge.py" output="screen">
+    <rosparam file="$(arg datum_file)" command="load"/>
+    <param name="publish_tf"  value="false"/>
+    <param name="publish_clock" value="true"/>
+    <param name="sensors"     value="true"/>
+    <param name="gps_mode"    value="$(arg gps_mode)"/>
+    <param name="spawn_east"  value="$(arg spawn_east)"/>
+    <param name="spawn_north" value="$(arg spawn_north)"/>
+    <param name="spawn_yaw"   value="$(arg spawn_yaw)"/>
+    <param name="gyro_bias"   value="$(arg gyro_bias)"/>
+    <param name="seed"        value="$(arg seed)"/>
+  </node>
+
+  <!-- Sensor frames, from the real robot's /tf_static (stage5_rtk_1553.bag):
+       chassis_link -> imu_link at the origin, -> navsat_link at
+       (-0.18, 0.126, 0.1815). base_link == chassis_link on the Jackal. -->
+  <node pkg="tf2_ros" type="static_transform_publisher" name="rumoca_imu_tf"
+        args="0 0 0 0 0 0 base_link imu_link"/>
+  <node pkg="tf2_ros" type="static_transform_publisher" name="rumoca_navsat_tf"
+        args="-0.18 0.126 0.1815 0 0 0 base_link navsat_link"/>
+
+  <!-- The Jackal's own odom-frame EKF, with its own unmodified config:
+       /odometry/filtered + odom -> base_link. -->
+  <node pkg="robot_localization" type="ekf_localization_node" name="ekf_localization">
+    <rosparam command="load" file="$(find jackal_control)/config/robot_localization.yaml"/>
+  </node>
+</launch>
