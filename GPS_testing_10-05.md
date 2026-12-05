@@ -334,6 +334,15 @@ tape, a square at 0.4 m/s, and back to the tape. The bag is on the laptop
 | back after the line | (−3.158, 3.881) | **11.5 cm** (RTK float, see below) |
 | back after the square | (−3.087, 3.937) | **2.5 cm** (RTK fixed) |
 
+⚠ **Corrected 2026-12-04: the robot ended 0.29 m from its start, not 2.5 cm.**
+The table compares EKF map positions of base_link, and at the start the map
+yaw was still the parked 16° against a true ~−80°. navsat_transform places
+base_link from the antenna using that yaw, so the 0.22 m antenna lever arm was
+rotated 94° the wrong way and the "start" was itself 0.32 m off. Raw RTK-fixed
+antenna fixes, parked at both ends with the same true heading: **0.292 m**
+(`agbot_rumoca/scorecard/`, stop@153s). Lesson: never measure a
+return-to-start against a map pose taken before the heading converged.
+
 Part of each residual is how precisely the robot was driven back onto the tape.
 
 **Heading: converges from any start within about 1.5 m of driving.** The map

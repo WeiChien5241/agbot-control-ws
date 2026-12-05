@@ -252,7 +252,9 @@ iPhone hotspot, so **one Reach and one antenna give RTK, with no base station**.
   the built-in IMU's bias. The sim's 17°/min was only a sim parameter.
 
 **`stage5_rtk_1553.bag`** (joystick, 13 m line plus a square):
-- Returned to the tape mark within **2.5 cm** (RTK fixed) after the square.
+- Returned to the tape mark within **0.29 m** (RTK fixed, raw antenna fixes)
+  after the square. (Corrected 2026-12-04: the 2.5 cm first quoted compared
+  map poses taken before the heading converged; see GPS_testing_10-05.md.)
 - **Heading went from 107° wrong to within 5° after about 1.7 m (3.6 s) of
   driving** and stayed within ±5° (typically 0–3°) on every later straight,
   including in reverse. Course-over-ground heading works on real hardware.
