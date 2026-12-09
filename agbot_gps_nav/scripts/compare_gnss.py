@@ -43,12 +43,15 @@ def main():
     ap.add_argument("--orig-moving")
     ap.add_argument("--plate-moving")
     ap.add_argument("--topic", default="/gps/fix")
-    ap.add_argument("--trim-start", type=float, default=0.0, help="drop first N s of each file")
-    ap.add_argument("--trim-end", type=float, default=0.0, help="drop last N s of each file")
+    ap.add_argument("--trim-start", type=float, default=0.0, help="drop first N s of each STATIC file")
+    ap.add_argument("--trim-end", type=float, default=0.0, help="drop last N s of each STATIC file")
     a = ap.parse_args()
 
-    def get(p):
-        return gc.trim(gc.load(p, a.topic), a.trim_start, a.trim_end)
+    def get(p, trim=True):
+        ep = gc.load(p, a.topic)
+        # Trim is for STATIC runs (handling time). Never trim a moving loop: it
+        # moves the "start" mid-lap and ruins return-to-start.
+        return gc.trim(ep, a.trim_start, a.trim_end) if trim else ep
 
     oa, pa = get(a.orig_static), get(a.plate_static)
     if not oa or not pa:
@@ -81,7 +84,7 @@ def main():
     if a.orig_moving and a.plate_moving:
         print("\nMOVING (same loop, same laps)")
         for lab, p in (("orig", a.orig_moving), ("plate", a.plate_moving)):
-            ep = get(p)
+            ep = get(p, trim=False)
             s = gc.compute_stats(ep, datum, bootstrap=False)
             gap, path = gc.return_to_start(ep, datum)
             print(f"  {lab:<6} epochs {s.n}  fix {s.pct_fix:.1f}%  float {s.pct_float:.1f}%  "
