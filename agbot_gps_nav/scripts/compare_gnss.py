@@ -66,6 +66,11 @@ def main():
     for lab, s in (("orig all", so), ("orig half 1", soh[0]), ("orig half 2", soh[1]),
                    ("plate all", sp), ("plate half 1", sph[0]), ("plate half 2", sph[1])):
         print(_row(lab, s))
+    for lab, s in (("orig", so), ("plate", sp)):
+        if s.gaps:
+            print(f"\nWARNING {lab} static: {s.gaps} silent gap(s), {s.gap_total_s:.0f} s total "
+                  f"with no data (USB/driver dropout). Those seconds are NOT counted as outages; "
+                  f"do not trust fix % from this file.")
     print(f"\nblock mean offset plate - orig (confounded by phase centre / re-centering): "
           f"dE {(sp.mean_en[0]-so.mean_en[0])*100:+.1f} cm, dN {(sp.mean_en[1]-so.mean_en[1])*100:+.1f} cm")
 

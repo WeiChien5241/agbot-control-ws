@@ -23,6 +23,7 @@ import numpy as np
 from agbot_gps_nav.geo import latlon_to_enu
 
 FIX, FLOAT, SINGLE, NONE = "fix", "float", "single", "none"
+GAP_S = 3.0   # a silence longer than this is a dead link, not a bad fix
 ELEV_BANDS = (("<30", 0.0, 30.0), ("30-60", 30.0, 60.0), (">60", 60.0, 91.0))
 
 _GGA_STATUS = {4: FIX, 5: FLOAT, 2: FLOAT, 1: SINGLE, 0: NONE}
@@ -156,6 +157,8 @@ class Stats:
     drops: int = 0                 # fix -> anything-else transitions
     single_events: int = 0         # entries into SINGLE (corrections-link signature)
     longest_outage_s: float = 0.0  # longest run of non-fix epochs
+    gaps: int = 0                  # silences > GAP_S between epochs (link loss, NOT a status)
+    gap_total_s: float = 0.0
     n_fix: int = 0
     std_e: float = float("nan")
     std_n: float = float("nan")
@@ -200,6 +203,9 @@ def compute_stats(epochs, datum, bootstrap=True):
     longest, prev, run_start = 0.0, None, None
     for e in epochs:
         if prev is not None:
+            if e.t - prev.t > GAP_S:
+                s.gaps += 1
+                s.gap_total_s += e.t - prev.t
             if prev.status == FIX and e.status != FIX:
                 s.drops += 1
             if e.status == SINGLE and prev.status != SINGLE:

@@ -110,3 +110,12 @@ def test_verdict_worse_low_elevation_flags_plate():
     h = lambda x: [gc.compute_stats(v, DATUM, False) for v in gc.split_halves(x)]
     label, _ = gc.verdict(h(o), h(p), gc.compute_stats(o, DATUM), gc.compute_stats(p, DATUM))
     assert label.startswith("PLATE HURTS")
+
+
+def test_silent_gap_is_counted_not_called_an_outage():
+    ep = _epochs(30)
+    for e in ep[15:]:
+        e.t += 40.0           # 40 s of dead link in the middle
+    s = gc.compute_stats(ep, DATUM, bootstrap=False)
+    assert s.gaps == 1 and abs(s.gap_total_s - 41.0) < 1e-6
+    assert s.pct_fix == 100.0 and s.drops == 0
